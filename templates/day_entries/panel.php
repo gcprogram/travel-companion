@@ -111,8 +111,8 @@ foreach ($entryPhotos as $photo) {
     $lightboxPhotos[] = [
         'kind' => 'photo',
         'id' => (int) $photo['id'],
-        'thumbUrl' => '/photos/' . $photo['id'] . '/thumb',
-        'fullUrl' => '/photos/' . $photo['id'] . '/web',
+        'thumbUrl' => photo_url((int) $photo['id'], 'thumb', isset($photo['source_photo_id']) ? (int) $photo['source_photo_id'] : null),
+        'fullUrl' => photo_url((int) $photo['id'], 'web', isset($photo['source_photo_id']) ? (int) $photo['source_photo_id'] : null),
         'takenAt' => $photo['taken_at'] ?? $photo['created_at'],
         'address' => $photo['ai_address'] ?? null,
         'poiName' => isset($poiByPhoto[(int) $photo['id']]) ? $poiByPhoto[(int) $photo['id']]['name'] : null,
@@ -150,7 +150,7 @@ foreach ($entryPhotos as $photo) {
       <?php endif; ?>
       <li class="photo-gallery__item">
         <button type="button" class="photo-gallery__link" data-lightbox-photo="<?= (int) $photo['id'] ?>">
-          <img class="photo-gallery__thumb" src="/photos/<?= (int) $photo['id'] ?>/thumb" alt="" loading="lazy">
+          <img class="photo-gallery__thumb" src="<?= e(photo_url((int) $photo['id'], 'thumb', isset($photo['source_photo_id']) ? (int) $photo['source_photo_id'] : null)) ?>" alt="" loading="lazy">
         </button>
         <?php if ($photo['lat'] !== null): ?>
           <span class="geo-badge" title="<?= e(t('media.geotagged_hint')) ?>">📍</span>

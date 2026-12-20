@@ -89,8 +89,8 @@ final class TripMapController
                     'id' => (int) $photo['id'],
                     'lat' => (float) $photo['lat'],
                     'lng' => (float) $photo['lng'],
-                    'thumbUrl' => '/photos/' . $photo['id'] . '/thumb',
-                    'fullUrl' => '/photos/' . $photo['id'] . '/web',
+                    'thumbUrl' => photo_url((int) $photo['id'], 'thumb', isset($photo['source_photo_id']) ? (int) $photo['source_photo_id'] : null),
+                    'fullUrl' => photo_url((int) $photo['id'], 'web', isset($photo['source_photo_id']) ? (int) $photo['source_photo_id'] : null),
                     'entryDate' => $entry['entry_date'],
                     // Real EXIF capture time where available; upload time
                     // (created_at) as a fallback for photos processed before

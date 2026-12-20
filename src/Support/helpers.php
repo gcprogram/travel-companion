@@ -163,6 +163,33 @@ if (!function_exists('day_night_weather_summary')) {
     }
 }
 
+if (!function_exists('photo_url')) {
+    /**
+     * URL of a photo derivative ('thumb' | 'web') with a "?v=<mtime>"
+     * suffix. The suffix changes whenever the file is rewritten (rotate,
+     * crop, reprocessing), which lets PhotoController hand out a one-year
+     * immutable cache lifetime: the browser never re-requests an unchanged
+     * image, and an edited one gets a new URL. Photos that are not stored
+     * yet get the bare URL.
+     *
+     * References (photos.source_photo_id) store no files of their own, so
+     * pass the *storage* id here, not the reference's own id, if they differ.
+     */
+    function photo_url(int $photoId, string $variant, ?int $storageId = null): string
+    {
+        $base = '/photos/' . $photoId . '/' . $variant;
+        $dir = dirname(__DIR__, 2) . '/var/uploads/photos/' . ($storageId ?? $photoId);
+        $ext = $variant === 'web' ? 'jpg' : 'webp';
+        foreach (["$dir/$variant.$ext", "$dir/$variant.webp"] as $path) {
+            $mtime = @filemtime($path);
+            if ($mtime !== false) {
+                return $base . '?v=' . $mtime;
+            }
+        }
+        return $base;
+    }
+}
+
 if (!function_exists('cache_type_icon_url')) {
     /**
      * Geocaching cache-type short code (see CacheTypes) -> SVG icon URL,

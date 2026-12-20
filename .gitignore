@@ -10,3 +10,9 @@
 composer.phar
 .phpunit.result.cache
 HANDOVER.md
+
+# Local secrets / test tokens (never commit)
+/mcp_token.json
+/mcp_token*.json
+/test_mcp_token*.txt
+/.env_server

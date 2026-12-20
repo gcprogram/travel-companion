@@ -164,7 +164,7 @@ $lng = $entry['lng'] ?? null;
       <li class="photo-gallery__item" data-delete-item>
         <?php if ($photo['status'] === 'ready'): ?>
           <a href="/photos/<?= (int) $photo['id'] ?>/web" target="_blank" rel="noopener">
-            <img class="photo-gallery__thumb" src="/photos/<?= (int) $photo['id'] ?>/thumb" alt="" loading="lazy">
+            <img class="photo-gallery__thumb" src="<?= e(photo_url((int) $photo['id'], 'thumb', isset($photo['source_photo_id']) ? (int) $photo['source_photo_id'] : null)) ?>" alt="" loading="lazy">
           </a>
           <?php if ($photo['lat'] !== null): ?>
             <span class="geo-badge" title="<?= e(t('media.geotagged_hint')) ?>">📍</span>

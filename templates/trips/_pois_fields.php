@@ -113,7 +113,7 @@ $categories = ['museum', 'zoo', 'attraction', 'viewpoint', 'monument', 'sacred_b
             <?php foreach ($media['photos'] as $photo): ?>
               <li>
                 <a href="/photos/<?= (int) $photo['id'] ?>/web" target="_blank" rel="noopener">
-                  <img src="/photos/<?= (int) $photo['id'] ?>/thumb" alt="" loading="lazy">
+                  <img src="<?= e(photo_url((int) $photo['id'], 'thumb', isset($photo['source_photo_id']) ? (int) $photo['source_photo_id'] : null)) ?>" alt="" loading="lazy">
                 </a>
               </li>
             <?php endforeach; ?>

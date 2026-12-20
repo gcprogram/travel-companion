@@ -68,14 +68,46 @@ final class PhotoController
         }
 
         $extension = $contentType === 'image/jpeg' ? 'jpg' : 'webp';
+
+        // Conditional GET: the permission check above has already passed, so
+        // answering 304 here leaks nothing. ETag is derived from the file's
+        // mtime+size, so rotate/crop/reprocess invalidate it automatically.
+        $mtime = (int) filemtime($path);
+        $etag = '"' . dechex($mtime) . '-' . dechex((int) filesize($path)) . '"';
+        $query = $request->getQueryParams();
+        // Generated URLs carry ?v=<mtime> (see photo_url()) or ?t=<ms> (JS
+        // cache-bust after an edit): a changed image always has a new URL,
+        // so those can be cached for a year without ever being stale. A bare
+        // URL keeps a short lifetime and relies on the ETag.
+        $versioned = isset($query['v']) || isset($query['t']);
+        $cacheControl = $versioned
+            ? 'private, max-age=31536000, immutable'
+            : 'private, max-age=3600, must-revalidate';
+        $headers = [
+            'ETag' => $etag,
+            'Last-Modified' => gmdate('D, d M Y H:i:s', $mtime) . ' GMT',
+            'Cache-Control' => $cacheControl,
+        ];
+
+        $ifNoneMatch = trim($request->getHeaderLine('If-None-Match'));
+        if ($ifNoneMatch !== '' && in_array($etag, array_map('trim', explode(',', str_replace('W/', '', $ifNoneMatch))), true)) {
+            $notModified = $response->withStatus(304);
+            foreach ($headers as $name => $value) {
+                $notModified = $notModified->withHeader($name, $value);
+            }
+            return $notModified;
+        }
+
         $response->getBody()->write((string) file_get_contents($path));
+        foreach ($headers as $name => $value) {
+            $response = $response->withHeader($name, $value);
+        }
         return $response
             ->withHeader('Content-Type', $contentType)
             // The URL itself has no extension, so without a filename hint
             // browsers guess one from the MIME type - on Windows that often
             // means "image/jpeg" saves as .jfif instead of .jpg.
-            ->withHeader('Content-Disposition', 'inline; filename="' . $variant . '-' . $photo['id'] . '.' . $extension . '"')
-            ->withHeader('Cache-Control', 'private, max-age=86400');
+            ->withHeader('Content-Disposition', 'inline; filename="' . $variant . '-' . $photo['id'] . '.' . $extension . '"');
     }
 
     public function delete(ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface

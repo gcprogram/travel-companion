@@ -47,12 +47,35 @@ self.addEventListener('install', function (event) {
   );
 });
 
+// Photo derivatives live in their own cache that survives deploys (unlike
+// the app shell above): the URLs carry ?v=<mtime>, so an entry is valid
+// until the image itself changes. This keeps repeat views of a trip off the
+// network entirely - the host rate-limits/blocks IPs that fetch many URLs in
+// a short time. Capped so it can't grow without bound on a phone.
+const PHOTO_CACHE = 'tc-photos-v1';
+const PHOTO_CACHE_MAX_ENTRIES = 600;
+const PHOTO_URL_PATTERN = /^\/photos\/\d+\/(thumb|web)$/;
+
+function trimPhotoCache(cache) {
+  return cache.keys().then(function (keys) {
+    const excess = keys.length - PHOTO_CACHE_MAX_ENTRIES;
+    // keys() returns insertion order, so the oldest go first.
+    return Promise.all(keys.slice(0, Math.max(0, excess)).map(function (k) { return cache.delete(k); }));
+  });
+}
+
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'clear-photo-cache') {
+    event.waitUntil(caches.delete(PHOTO_CACHE));
+  }
+});
+
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys()
       .then(function (names) {
         return Promise.all(
-          names.filter(function (name) { return name !== CACHE_NAME; })
+          names.filter(function (name) { return name !== CACHE_NAME && name !== PHOTO_CACHE; })
             .map(function (name) { return caches.delete(name); })
         );
       })
@@ -69,6 +92,28 @@ self.addEventListener('fetch', function (event) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) {
     return; // Leave cross-origin requests (e.g. YouTube thumbnails) alone.
+  }
+
+  // Versioned photo URLs (?v=/?t=): cache-first, the version in the URL makes
+  // staleness impossible. Bare photo URLs fall through to network-first.
+  if (PHOTO_URL_PATTERN.test(url.pathname) && (url.searchParams.has('v') || url.searchParams.has('t'))) {
+    event.respondWith(
+      caches.open(PHOTO_CACHE).then(function (cache) {
+        return cache.match(request).then(function (cached) {
+          if (cached) {
+            return cached;
+          }
+          return fetch(request).then(function (response) {
+            // Only successful, complete responses; never cache 404/403/304 etc.
+            if (response.status === 200) {
+              cache.put(request, response.clone()).then(function () { return trimPhotoCache(cache); });
+            }
+            return response;
+          });
+        });
+      })
+    );
+    return;
   }
 
   const isStaticAsset = PRECACHE_URLS.includes(url.pathname);
