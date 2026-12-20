@@ -16,3 +16,4 @@ HANDOVER.md
 /mcp_token*.json
 /test_mcp_token*.txt
 /.env_server
+/vendor.zip
